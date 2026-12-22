@@ -38,8 +38,17 @@ data class Route(val page: Page = Page.HOME, val dir: File? = null, val query: S
     var offset = 0
 }
 data class Clipboard(val entries: List<Entry>, val move: Boolean)
-data class Listing(val rows: List<Entry>, val home: Home? = null, val notice: String? = null, val error: String? = null,
-                   val profiles: List<ConnectionInfo> = emptyList(), val remoteItems: List<RemoteItem> = emptyList())
+data class Listing(
+    private val entries: List<Entry> = emptyList(), val home: Home? = null,
+    val notice: String? = null, val error: String? = null, val profiles: List<ConnectionInfo> = emptyList(),
+    val localFolder: FolderContents<Entry>? = null, val remoteFolder: FolderContents<RemoteItem>? = null,
+    val showHidden: Boolean = false
+) {
+    val rows get() = localFolder?.visible(showHidden) ?: entries
+    val remoteItems get() = remoteFolder?.visible(showHidden).orEmpty()
+    val hiddenCount get() = localFolder?.hiddenCount ?: remoteFolder?.hiddenCount ?: 0
+    val onlyHidden get() = hiddenCount > 0 && rows.isEmpty() && remoteItems.isEmpty()
+}
 class Session : ViewModel() {
     val history = mutableListOf(Route())
     val temporary = ConcurrentHashMap<String, Account>()
@@ -319,7 +328,10 @@ class MainActivity : ComponentActivity() {
                         val visible = if (destination.page == Page.HOME) home.recent.take(6) else home.recent
                         Listing(visible, home.copy(recent = visible))
                     }
-                    Page.FILES -> Listing(lib.list(requireNotNull(destination.dir), showHidden).ordered(sort))
+                    Page.FILES -> {
+                        val all = lib.list(requireNotNull(destination.dir), hidden = true).ordered(sort)
+                        Listing(localFolder = FolderContents(all, Entry::hidden), showHidden = showHidden)
+                    }
                     Page.STARS -> {
                         val files = pinned.mapNotNull { path ->
                             runCatching { lib.checked(File(path), allowRoot = false) }.getOrNull()
@@ -351,6 +363,16 @@ class MainActivity : ComponentActivity() {
     fun redraw() {
         rememberPosition()
         listing?.let { drawScreen(it) }
+    }
+
+    override fun onKeyShortcut(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_H && event.hasModifiers(KeyEvent.META_CTRL_ON) &&
+            listing != null && activeDialog == null && progressDialog == null &&
+            (route.page == Page.FILES || route.remote != null || route.page == Page.SEARCH)) {
+            toggleHidden()
+            return true
+        }
+        return super.onKeyShortcut(keyCode, event)
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {

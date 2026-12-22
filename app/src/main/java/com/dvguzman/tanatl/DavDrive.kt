@@ -23,7 +23,7 @@ internal val cloudClient by lazy {
         .writeTimeout(30, TimeUnit.SECONDS).build()
 }
 
-internal const val CLIENT_LABEL = "Tanatl Android / 0.2.0"
+internal const val CLIENT_LABEL = "Tanatl Android / 0.2.1"
 internal fun Request.Builder.forTanatl() = header("User-Agent", CLIENT_LABEL)
 
 internal fun Response.boundedText(limit: Int = 64 * 1024): String {

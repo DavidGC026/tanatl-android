@@ -95,7 +95,7 @@ class SmbDrive(private val account: Account) : NetworkDrive {
                         directory = isDirectory,
                         size = if (isDirectory) 0L else info.endOfFile,
                         modified = millis(info.lastWriteTime),
-                        hidden = name.startsWith(".") || attributes.has(FileAttributes.FILE_ATTRIBUTE_HIDDEN),
+                        serverHidden = attributes.has(FileAttributes.FILE_ATTRIBUTE_HIDDEN),
                     )
                 }
                 items

@@ -153,8 +153,17 @@ class FileCell(private val host: MainActivity, private val tile: Boolean) : Hold
         }
         thumbnails.load(icon, entry)
         name.text = entry.name
-        subtitle.text = if (tile && selected) "Seleccionado" else if (tile && favorite) "Favorito" else foot
-        subtitle.setTextColor(if (tile && (selected || favorite)) Dvg.gold else Dvg.muted)
+        val hiddenLabel = if (entry.dir) "Carpeta oculta" else "Oculto"
+        val marked = entry.hidden && entry.origin == null
+        subtitle.text = when {
+            tile && selected -> "Seleccionado"
+            tile && favorite -> "Favorito"
+            marked && tile && config.fontScale >= 1.2f -> if (entry.dir) "Oculta" else "Oculto"
+            marked && entry.dir -> hiddenLabel
+            marked -> "$hiddenLabel  ·  $foot"
+            else -> foot
+        }
+        subtitle.setTextColor(if (marked || tile && (selected || favorite)) Dvg.gold else Dvg.muted)
         badge.visibility = if (favorite && !selecting) VISIBLE else GONE
         end.removeAllViews()
         if (selecting || tv) {
@@ -170,7 +179,8 @@ class FileCell(private val host: MainActivity, private val tile: Boolean) : Hold
         wrap.background = null
         val style = states(when { selected -> Dvg.wine; tile -> Dvg.card; else -> 0 },
             12, when { selected -> Dvg.gold; tile -> Dvg.line; else -> 0 })
-        cell.action("${entry.name}, $foot" + if (selected) ", seleccionado" else "", style) {
+        val description = "${entry.name}, $foot" + (if (marked) ", $hiddenLabel" else "")
+        cell.action(description + if (selected) ", seleccionado" else "", style) {
             route.focus = key
             when {
                 selecting -> toggleSelection(entry)
@@ -210,13 +220,14 @@ fun MainActivity.browser(data: Listing) = col().apply {
     val bar = row().apply {
         minimumHeight = dp(48)
         val note = if (trash) "${count(data.rows.size)} · Sin borrado automático" else count(data.rows.size)
-        put(label(note, 14, Dvg.soft, lines = if (trash) 2 else 1), 0, WRAP, 1f)
+        if (files) put(folderSummary(data), 0, WRAP, 1f)
+        else put(label(note, 14, Dvg.soft, lines = if (trash) 2 else 1), 0, WRAP, 1f)
         if (files && data.error == null)
-            put(control(Glyph.NEW, "Nueva carpeta", wide && config.fontScale < 1.3f, Dvg.gold) { createFolder() })
+            put(control(Glyph.NEW, "Nueva carpeta", wide && config.fontScale < 1.3f && (data.hiddenCount == 0 || config.screenWidthDp >= 840), Dvg.gold) { createFolder() })
         if (sorted) put(control(Glyph.SORT, "Ordenar") { sortMenu() })
         if (canInspect) {
             val enabled = prefs.getBoolean("inspector", true)
-            put(control(Glyph.EYE, if (enabled) "Ocultar vista previa" else "Mostrar vista previa",
+            put(control(Glyph.PANEL, if (enabled) "Ocultar vista previa" else "Mostrar vista previa",
                 tint = if (enabled) Dvg.gold else Dvg.soft) {
                 prefs.edit { putBoolean("inspector", !enabled) }
                 redraw()
@@ -239,7 +250,7 @@ fun MainActivity.browser(data: Listing) = col().apply {
                 Page.SEARCH -> Triple(R.drawable.folder, "Sin coincidencias", "Prueba otra palabra o busca desde Inicio.")
                 Page.BIN -> Triple(R.drawable.trash, "Papelera vacía", "Aquí puedes recuperar lo que envíes a la papelera desde Tanatl.")
                 Page.RECENT -> Triple(R.drawable.file, "Sin archivos recientes", "")
-                else -> Triple(R.drawable.folder, "Esta carpeta está vacía", "")
+                else -> Triple(R.drawable.folder, if (data.onlyHidden) "Solo hay elementos ocultos" else "Esta carpeta está vacía", "")
             }
             if (!compact) put(picture(symbol), dp(72), dp(72))
             gap(8)
@@ -252,6 +263,7 @@ fun MainActivity.browser(data: Listing) = col().apply {
             gap(8)
             val primary = when {
                 data.error != null -> control(Glyph.REFRESH, "Reintentar", true, Dvg.gold, Dvg.card) { refresh() }
+                data.onlyHidden -> revealHidden()
                 files && session.download != null -> control(Glyph.DOWNLOAD, "Guardar aquí", true, Dvg.gold, Dvg.card) { pasteDownload() }
                 files && session.clip != null -> control(Glyph.PASTE, "Pegar aquí", true, Dvg.gold, Dvg.card) { paste() }
                 files -> control(Glyph.NEW, "Nueva carpeta", true, Dvg.gold, Dvg.card) { createFolder() }

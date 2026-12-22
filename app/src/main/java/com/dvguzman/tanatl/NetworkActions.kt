@@ -60,7 +60,9 @@ fun MainActivity.networkMore() {
     if (path == null) {
         options += Choice(Glyph.ADD,"Agregar conexión") { chooseProvider() }
         options += Choice(Glyph.TV,"Recibir servidor") { receiveServer() }
-    } else {
+    }
+    options += hiddenChoice()
+    if (path != null) {
         options += Choice(Glyph.CLOUD,"Ver conexiones") { tab(Page.NETWORK) }
         if (listing?.error == null) {
             options += Choice(Glyph.NEW,"Nueva carpeta") { newRemoteFolder(path) }

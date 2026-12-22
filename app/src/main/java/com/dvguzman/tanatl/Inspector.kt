@@ -92,6 +92,8 @@ class Inspector(val host: MainActivity) {
                         }
                         Kind.IMAGE -> image = decodeImage(file, 680)
                         Kind.TEXT, Kind.CODE -> {
+                            // Dotfiles can hold credentials. Open them explicitly before showing their contents on TV.
+                            if (entry.hidden) return@runCatching
                             val chars = CharArray(600)
                             val read = file.bufferedReader().use { it.read(chars) }
                             if (read > 0) text = String(chars, 0, read)

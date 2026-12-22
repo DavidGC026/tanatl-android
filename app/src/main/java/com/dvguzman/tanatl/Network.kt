@@ -32,8 +32,9 @@ class Account(
 
 data class RemoteItem(
     val name: String, val directory: Boolean, val size: Long = -1L, val modified: Long = 0L,
-    val etag: String? = null, val hidden: Boolean = name.startsWith(".")
+    val etag: String? = null, val serverHidden: Boolean = false
 ) {
+    val hidden get() = serverHidden || name.startsWith('.')
     val kind get() = Kind.of(File(name), directory)
 }
 

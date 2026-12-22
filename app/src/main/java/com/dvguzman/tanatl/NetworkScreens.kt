@@ -25,7 +25,9 @@ fun MainActivity.networkListing(destination: Route, showHidden: Boolean, order: 
     val profiles = listOf(info)
     return try {
         val rows = account.openDrive().use { it.list(path.parts) }
-        Listing(emptyList(), profiles = profiles, remoteItems = remoteListing(rows, showHidden, order, destination.query))
+        // Count only hidden entries matching this folder's current filter.
+        val matches = remoteListing(rows, true, order, destination.query)
+        Listing(profiles = profiles, remoteFolder = FolderContents(matches, RemoteItem::hidden), showHidden = showHidden)
     } catch (e: Exception) {
         Listing(emptyList(), profiles = profiles, error = networkMessage(e))
     }
@@ -208,8 +210,9 @@ private fun MainActivity.networkFolder(data: Listing) = col().apply {
     val detail = if (wide) "${info.provider.title}   ·   " else ""
     put(row().apply {
         minimumHeight = dp(48)
-        put(label(detail + count(rows.size),14,Dvg.soft),0,WRAP,1f)
-        put(control(Glyph.NEW,"Nueva carpeta",wide,Dvg.gold) { newRemoteFolder(path) })
+        put(folderSummary(data,detail),0,WRAP,1f)
+        val expand = wide && config.fontScale < 1.3f && (data.hiddenCount == 0 || config.screenWidthDp >= 840)
+        put(control(Glyph.NEW,"Nueva carpeta",expand,Dvg.gold) { newRemoteFolder(path) })
         put(control(Glyph.SORT,"Ordenar") { sortMenu() })
         put(control(if (grid) Glyph.LIST else Glyph.GRID, if (grid) "Lista" else "Cuadrícula") {
             prefs.edit { putBoolean("grid", !grid) }
@@ -225,9 +228,16 @@ private fun MainActivity.networkFolder(data: Listing) = col().apply {
                 gravity = Gravity.CENTER
                 if (!compact) put(picture(R.drawable.folder),dp(76),dp(76))
                 gap(8)
-                put(label(if (query.isNotBlank()) "Sin coincidencias" else "Esta carpeta está vacía",18,Dvg.ivory,true,2))
+                val title = when {
+                    data.onlyHidden && query.isNotBlank() -> "Solo hay coincidencias ocultas"
+                    data.onlyHidden -> "Solo hay elementos ocultos"
+                    query.isNotBlank() -> "Sin coincidencias"
+                    else -> "Esta carpeta está vacía"
+                }
+                put(label(title,18,Dvg.ivory,true,2).apply { gravity = Gravity.CENTER })
                 gap(12)
                 val action = when {
+                    data.onlyHidden -> revealHidden()
                     query.isNotBlank() -> control(Glyph.CLOSE,"Quitar filtro",true,Dvg.gold,Dvg.card) { back() }
                     session.clip?.move == false -> control(Glyph.UPLOAD,"Subir aquí",true,Dvg.gold,Dvg.card) { uploadHere() }
                     else -> control(Glyph.NEW,"Nueva carpeta",true,Dvg.gold,Dvg.card) { newRemoteFolder(path) }
@@ -279,19 +289,29 @@ private class RemoteAdapter(
             put(picture(item.kind.iconFor(File(item.name))),px,px)
             gap(if (tile) 6 else 12)
             val info = if (item.directory || item.size < 0) item.kind.title else bytes(item.size)
+            val hiddenLabel = if (item.directory) "Carpeta oculta" else "Oculto"
             val date = if (tile || item.modified < 1) "" else "   ·   ${whenText(item.modified)}"
             val title = col().apply {
                 put(label(item.name, if(tile) 14 else 16,Dvg.ivory,true,if(tile || config.fontScale>1.3f) 2 else 1)
                     .apply { if (tile) { gravity = Gravity.CENTER; minLines = 2 } },MATCH)
                 gap(4)
-                put(label(info + date,13,Dvg.muted).apply { if(tile) gravity = Gravity.CENTER },MATCH)
+                val description = when {
+                    !item.hidden -> info + date
+                    tile && config.fontScale >= 1.2f -> if (item.directory) "Oculta" else "Oculto"
+                    item.directory -> hiddenLabel
+                    else -> "$hiddenLabel  ·  $info$date"
+                }
+                put(label(description,13,if(item.hidden) Dvg.gold else Dvg.muted)
+                    .apply { if(tile) gravity = Gravity.CENTER },MATCH)
             }
             if (tile) put(title,MATCH) else {
                 put(title,0,WRAP,1f)
                 if (!tv) put(control(Glyph.MORE,"Opciones de ${item.name}") { networkOptions(item) })
                 else if (item.directory) put(LineIcon(context,Glyph.NEXT,Dvg.soft),dp(18),dp(18))
             }
-            action("${item.name}, $info",states(if (tile) Dvg.card else 0,12,if(tile) Dvg.line else 0)) {
+            val spoken = if (item.hidden && item.directory) "${item.name}, $hiddenLabel"
+                else "${item.name}, $info" + if (item.hidden) ", oculto" else ""
+            action(spoken,states(if (tile) Dvg.card else 0,12,if(tile) Dvg.line else 0)) {
                 route.focus = key
                 openRemoteItem(item)
             }

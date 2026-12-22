@@ -194,13 +194,10 @@ fun MainActivity.breadcrumbs(dir: File) {
 
 fun MainActivity.settings() {
     val choices = mutableListOf(
-        Choice(Glyph.EYE, if (hidden) "Ocultar archivos ocultos" else "Mostrar archivos ocultos") {
-            prefs.edit { putBoolean("hidden", !hidden) }
-            refresh()
-        },
+        hiddenChoice(),
         Choice(Glyph.SHIELD, if (privateMode) "Permitir acceso al dispositivo" else "Permisos de almacenamiento") { permissions() },
         Choice(Glyph.INFO, "Acerca de Tanatl") {
-            message("Tanatl 0.2.0-preview", "Explorador para Android y TV · DVG\n\nMantén pulsado un archivo para abrir sus opciones. La papelera conserva los archivos en su unidad hasta que decidas eliminarlos.\n\nEl espacio local pertenece a Tanatl y se borra al desinstalar la aplicación.\n\nDiseño e iconos de Tanatl. Licencia MIT incluida en la aplicación.")
+            message("Tanatl 0.2.1-preview", "Explorador para Android y TV · DVG\n\nMantén pulsado un archivo para abrir sus opciones. La papelera conserva los archivos en su unidad hasta que decidas eliminarlos.\n\nEl espacio local pertenece a Tanatl y se borra al desinstalar la aplicación.\n\nDiseño e iconos de Tanatl. Licencia MIT incluida en la aplicación.")
         }
     )
     if (privateMode) choices.add(0, Choice(Glyph.IMPORT, "Importar archivo") { pickFile(root) })
@@ -210,6 +207,7 @@ fun MainActivity.settings() {
 fun MainActivity.more() {
     val choices = mutableListOf<Choice>()
     val path = route.dir
+    if (route.page in setOf(Page.FILES, Page.SEARCH, Page.RECENT)) choices += hiddenChoice()
     if (route.page == Page.FILES && path != null) {
         choices += Choice(Glyph.NEW, "Nueva carpeta") { createFolder() }
         choices += Choice(Glyph.IMPORT, "Importar archivo") { pickFile(path) }

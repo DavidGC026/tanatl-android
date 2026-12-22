@@ -1,12 +1,12 @@
 # Tanatl para Android y TV
 
-**0.2.0-preview · 22 de diciembre de 2026**
+**0.2.1-preview · 22 de diciembre de 2026**
 
 Un explorador de archivos locales y de red en español para teléfono, tableta, Android TV y Fire TV. El mismo APK elige controles táctiles o navegación con mando y ajusta la distribución al espacio disponible. Usa Kotlin y vistas nativas de Android. El tema carbón, carmín, oro y marfil, la carpeta con doble chevrón y los iconos de tipos de archivo proceden de Tanatl para escritorio, revisión 851ec64. El proyecto de escritorio permanece independiente.
 
 ## Primer uso
 
-1. Instala **Tanatl-0.2.0-preview.apk** en Android 8.0 o posterior. Esta edición está optimizada con R8 y lleva una firma de desarrollo. La versión se identifica como `com.dvguzman.tanatl`.
+1. Instala **Tanatl-0.2.1-preview.apk** en Android 8.0 o posterior. Para conservar los datos, actualiza sobre la instalación anterior. Esta edición está optimizada con R8 y lleva una firma de desarrollo. La versión se identifica como `com.dvguzman.tanatl`.
 2. Para explorar el almacenamiento compartido elige **Permitir acceso**, activa el acceso de Tanatl en el sistema y vuelve a la aplicación. En algunas TV primero aparece una lista de aplicaciones.
 3. Con **Usar espacio local y red** puedes trabajar en la carpeta privada de la aplicación. Para pasar al almacenamiento compartido después, elige **Inicio → Acceder al dispositivo**. Desinstalar Tanatl o borrar sus datos elimina los archivos de su espacio privado, incluida su papelera.
 4. En Inicio, selecciona la tarjeta de almacenamiento, una carpeta de acceso rápido o un archivo reciente. Al abrir un acceso rápido que todavía no existe, Tanatl crea esa carpeta si la unidad lo permite.
@@ -16,12 +16,23 @@ Un explorador de archivos locales y de red en español para teléfono, tableta, 
 | Desplazarte y abrir | Toca el elemento | Usa las flechas y OK |
 | Ver acciones | Mantén pulsado o toca los tres puntos de una fila | Enfoca el elemento y pulsa Menú o mantén OK |
 | Ver un nivel anterior | Toca el título de la carpeta y elige una ubicación | Enfoca el título y pulsa OK |
+| Ver archivos y carpetas ocultos | Toca **Ver 3 ocultos** junto al recuento | Sube desde el primer elemento hasta el botón de ocultos y pulsa OK |
 | Volver | Gesto Atrás o flecha superior | Tecla Atrás |
 | Leer un PDF | Flechas inferiores para cambiar de página y lupa para ajustar | Izquierda y derecha cambian de página. OK alterna el ajuste |
 | Copiar o mover | Elige la acción, abre el destino y toca Pegar aquí | La barra inferior conserva la operación al cambiar de carpeta |
 | Recuperar un elemento | Papelera → elemento → Restaurar | Mismo recorrido con el mando |
 
 **Archivos con el mismo nombre.** Tanatl ofrece conservar ambos con un número, elegir otro destino u omitir las coincidencias. Los elementos ya completados de un lote se conservan al cancelar. La papelera se guarda en la propia unidad, sin vencimiento automático. No libera espacio hasta eliminar definitivamente los elementos. Si la carpeta original desapareció, vuelve a crearla antes de restaurar.
+
+## Archivos y carpetas ocultos
+
+Abre una carpeta local o de red. Si contiene elementos ocultos, verás un botón como **Ver 3 ocultos**. El número depende de la carpeta y, si filtraste por nombre en el servidor, cuenta solo las coincidencias. Si todos los elementos están ocultos, el botón **Mostrar archivos ocultos** aparece en el centro.
+
+Pulsa el botón para mostrarlos. La descripción en dorado identifica cada elemento oculto. Puedes abrir una carpeta como `.config` o leer archivos como `.gitignore` y `.bashrc` en el visor de texto. En la TV, el panel lateral evita mostrar el contenido de un archivo de texto oculto al pasar el foco. Ábrelo con **OK** para leerlo. Pulsa **Ocultar de nuevo** para volver a la vista habitual.
+
+También puedes usar **⋮ → Mostrar archivos ocultos** en el menú superior, cambiar la opción en **Ajustes** o pulsar **Ctrl + H** dentro de una carpeta. Cada equipo recuerda su elección para todas sus carpetas, las búsquedas y las unidades que hayas habilitado en el selector de Android. La opción viene desactivada en instalaciones nuevas.
+
+Tanatl reconoce los nombres que empiezan con punto en el dispositivo y en Nextcloud, WebDAV, SMB y SSH/SFTP. En SMB también reconoce el atributo de oculto aunque el nombre empiece por una letra. Solo aparecen las entradas que el servidor permite listar. La papelera interna de Tanatl se consulta siempre desde **Papelera**.
 
 ## Red y nube
 
@@ -76,6 +87,7 @@ Las rutas de Kotlin son relativas a `app/src/main/java/com/dvguzman/tanatl/`.
 | Lanzador y permisos | `app/src/main/AndroidManifest.xml`, `MainActivity.kt`, `Storage.kt` | Android, permisos por versión, StorageManager y MediaStore | Reutiliza el descubrimiento y la recuperación tras Ajustes. Adapta identificador, autoridad de archivos y permisos a cada aplicación. |
 | Apariencia e inicio | `Design.kt`, `Screens.kt`, `design/`, `app/src/main/res/values/styles.xml` | Recursos DVG, ancho, tamaño de fuente y tipo de equipo | Conserva la geometría y el foco. Sustituye marca, paleta y recursos en otros proyectos. |
 | Exploración | `MainActivity.kt`, `Browser.kt`, `Library.kt` | Historial de rutas, RecyclerView, búsqueda y caché de miniaturas | Se pueden reutilizar búsqueda por nombre sin acentos, orden y lista. Las raíces y la visibilidad dependen del sistema. |
+| Archivos ocultos | `HiddenFiles.kt`, `Library.kt`, `MainActivity.kt`, `Network.kt`, `SmbDrive.kt`, `Browser.kt`, `NetworkScreens.kt` | Preferencia `hidden`, nombres con punto y atributo SMB. `FolderContents` agrupa la lista ordenada y su vista sin ocultos. | Reutiliza el listado en memoria al cambiar la visibilidad. Conserva el filtro, el foco y las exclusiones de rutas. La búsqueda recursiva se vuelve a ejecutar porque cambia el conjunto de carpetas visitadas. |
 | Vista previa | `Inspector.kt`, `Preview.kt` | PdfRenderer, BitmapFactory, ExifInterface, VideoView | El panel lateral de TV sigue el foco. El visor grande es independiente. Cambiar los tamaños de rasterizado afecta la memoria. |
 | Acciones y lotes | `Menus.kt`, `Actions.kt`, `Batch.kt`, `FileOps.kt` | Selección, portapapeles interno, ejecutor fuera del hilo de interfaz, Java NIO | Reutiliza validación y pruebas junto con la lógica de conflictos. Mantén la comprobación del origen y la política de no reemplazar. |
 | Papelera y preferencias | `Library.kt`, `MainActivity.kt`, `Actions.kt` | Carpeta oculta `.tanatl-papelera` por unidad, rutas relativas y preferencias privadas | Conserva el control de rutas y el consentimiento para eliminar. Excluye del traslado el contenido y los marcadores del usuario. |
@@ -102,15 +114,19 @@ Los SVG de `design/icons/` y `design/banner.svg` son las fuentes de los recursos
 | Buscar “musica” en una carpeta con “Música.txt” | Aparece la coincidencia sin cambiar el nombre almacenado. |
 | TV con archivos sintéticos y teléfono de prueba | El foco llega a las acciones, las vistas se adaptan a la orientación y el PDF permite avanzar y retroceder. |
 | `NetworkTest`, `DavDriveTest` y `NetworkTransferTest` | Comprueban rutas, enlaces, XML, autenticación, lecturas por posición, conflictos y cancelaciones. |
+| `HiddenFilesTest` y `DavDriveTest` | Comprueban el recuento y la búsqueda, el atributo SMB, las rutas con punto y las respuestas WebDAV de prueba con nombres codificados. |
+| Mostrar y volver a ocultar en una carpeta con `.config` y `.gitignore` | Cambia el recuento sin volver a pedir la carpeta al servidor. Se puede entrar en `.config` y leer `.gitignore`. Si el filtro solo encuentra ocultos aparece una acción para verlos. |
 | `ServerShareTest` y `DocumentRouteTest` | Comprueban la transmisión local con y sin contraseña, la cancelación, los límites de entrada y los permisos entre rutas. |
 | TV en **Recibir servidor** y teléfono en **Compartir servidor con…** | La TV aparece por nombre. Es posible introducir IP y puerto. Los cuatro grupos coinciden. El destino puede rechazar la conexión antes de usarla. |
 | Montar una subcarpeta y volver a abrirla | La unidad empieza en esa carpeta. Si se guardó, sigue disponible al reiniciar la aplicación. |
 
-La entrega 0.2 se probó en emuladores de Android TV 16 y móvil Android 17 con una red Wi‑Fi virtual compartida. El teléfono encontró la TV por nombre, envió un acceso SMB y la TV abrió el contenido. También se envió una subcarpeta por IP sin contraseña. Se probaron la sesión temporal, el guardado, el selector de documentos, su revocación, PDF y video. La dirección `127.0.0.1` de algunos ejemplos de la galería se debe al acceso del emulador al servidor de laboratorio. Usa la IP real de tu servidor.
+En la **0.2.1** pasaron las 91 pruebas del proyecto y dos adicionales contra servidores temporales de OpenSSH y Samba. La galería de esta versión muestra el APK optimizado en un móvil Android 17 emulado con SFTP y en un Android TV 16 emulado con SMB. El archivo adicional de la TV, `Marcado.txt`, tiene el atributo de oculto. También se comprobó el almacenamiento local, el filtro, el mando, el atajo de teclado y la letra ampliada. En el Xiaomi y la Fire TV se actualizó la 0.2.0 a la 0.2.1 sin desinstalar. Se verificaron ambos lanzadores y el SHA-256 del APK instalado en cada equipo. Las pruebas de navegación usaron archivos de laboratorio.
 
-Las 83 pruebas del proyecto se complementaron con cuatro pruebas en servidores desechables de Samba, SSH y Nextcloud 32, incluido su acceso por WebDAV. Para completar la autorización de Nextcloud en el navegador se usó una compilación de ensayo que confiaba en el certificado local del laboratorio. El APK entregado rechazó ese certificado. Las cuentas de prueba, la configuración de confianza del laboratorio y sus servidores se excluyen de la distribución.
+La entrega **0.2.0** se probó en emuladores de Android TV 16 y móvil Android 17 con una red Wi‑Fi virtual compartida. El teléfono encontró la TV por nombre, envió un acceso SMB y la TV abrió el contenido. También se envió una subcarpeta por IP sin contraseña. Se probaron la sesión temporal, el guardado, el selector de documentos, su revocación, PDF y video. La dirección `127.0.0.1` de algunos ejemplos de la galería se debe al acceso del emulador al servidor de laboratorio. Usa la IP real de tu servidor.
 
-En un Xiaomi con Android 17 y una Fire TV AFTKM con Fire OS basado en API 30 se actualizó la 0.1 a la 0.2 sin desinstalar y se cotejó el SHA-256 de ambos APK instalados. En la Fire TV se comprobaron la navegación con el mando y la creación y cancelación de la invitación sin iniciar sesión. La primera captura de TV de la galería corresponde a ese equipo. El envío de perfiles y la navegación de archivos de muestra se probaron entre emuladores.
+Las 83 pruebas de la 0.2.0 se complementaron con cuatro pruebas en servidores desechables de Samba, SSH y Nextcloud 32, incluido su acceso por WebDAV. Para completar la autorización de Nextcloud en el navegador se usó una compilación de ensayo que confiaba en el certificado local del laboratorio. El APK entregado rechazó ese certificado. Las cuentas de prueba, la configuración de confianza del laboratorio y sus servidores se excluyen de la distribución.
+
+En un Xiaomi con Android 17 y una Fire TV AFTKM con Fire OS basado en API 30 se actualizó la 0.1 a la 0.2 sin desinstalar y se cotejó el SHA-256 de ambos APK instalados. En la Fire TV se comprobaron la navegación con el mando y la creación y cancelación de la invitación sin iniciar sesión. La primera captura de TV de la galería de la 0.2.0 corresponde a ese equipo. El envío de perfiles y la navegación de archivos de muestra se probaron entre emuladores.
 
 Inicio enseña hasta seis recientes. **Ver todos** presenta hasta cuarenta candidatos recientes a partir de MediaStore y un sondeo limitado de las carpetas rápidas. En los archivos locales, la búsqueda recursiva se acota a 2 000 coincidencias y el visor de texto a 131 072 caracteres. La búsqueda desde una carpeta se limita a esa rama. Las carpetas se muestran primero al ordenar.
 

@@ -54,6 +54,31 @@ class DavDriveTest {
         assertTrue(req.headers["Authorization"]!!.startsWith("Basic "))
     }
 
+    @Test fun davAndNextcloudExposeHiddenFoldersAndFilesIncludingEncodedDots() {
+        val dir = "<d:resourcetype><d:collection/></d:resourcetype>"
+        val txt = "<d:getcontentlength>3</d:getcontentlength>"
+        val cloud = Account("2","Nube",Provider.NEXTCLOUD,server.url("/").toString(),"demo","test","demo")
+        for ((base,connection) in listOf("/dav/" to drive,"/remote.php/dav/files/demo/" to DavDrive(cloud,client))) {
+            reply(207, """<d:multistatus xmlns:d="DAV:">""" + row(base,dir) +
+                row(base+"%2Econfig/",dir) + row(base+".env",txt) + row(base+"manual.txt",txt) +
+                row(base+"%2E%2E/",dir) + row(base+"./",dir) + "</d:multistatus>")
+            val all = connection.list(emptyList())
+            assertEquals(base,recorded().url.encodedPath)
+            assertEquals("manual.txt",remoteListing(all,false,Order.NAME).single().name)
+            val contents = FolderContents(remoteListing(all,true,Order.NAME),RemoteItem::hidden)
+            assertEquals(2,contents.hiddenCount)
+            assertEquals(".config",contents.visible(true).first().name)
+            reply(207,"""<d:multistatus xmlns:d="DAV:">""" + row(base+".config/",dir) +
+                row(base+".config/.ini",txt) + "</d:multistatus>")
+            assertTrue(connection.list(listOf(".config")).single().hidden)
+            assertEquals(base+".config/",recorded().url.encodedPath)
+            reply(200,"XYZ")
+            val item = all.first { it.name == ".env" }
+            assertEquals("XYZ",connection.read(listOf(item.name),item).bufferedReader().use { it.readText() })
+            assertEquals(base+".env",recorded().url.encodedPath)
+        }
+    }
+
     @Test fun uploadPublishesExclusively() {
         reply(201); reply(201)
         drive.upload(listOf("Libro", "Sesión 4.txt"), 4, "Hola".byteInputStream()) {}

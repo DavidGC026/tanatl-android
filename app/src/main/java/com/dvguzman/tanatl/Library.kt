@@ -17,8 +17,14 @@ enum class Kind(val title: String) {
     DOC("Documento"), TABLE("Hoja de cálculo"), SLIDES("Presentación"), OTHER("Archivo");
 
     companion object {
+        private val dotTextFiles = setOf(
+            ".gitignore", ".gitattributes", ".gitconfig", ".gitmodules", ".dockerignore", ".editorconfig",
+            ".bashrc", ".bash_profile", ".zshrc", ".profile", ".vimrc", ".htaccess", ".env"
+        )
+
         fun of(file: File, dir: Boolean = file.isDirectory): Kind {
             if (dir) return DIRECTORY
+            if (file.name.startsWith('.') && file.name.lowercase(Locale.ROOT) in dotTextFiles) return TEXT
             return when (file.extension.lowercase(Locale.ROOT)) {
                 "jpg","jpeg","png","gif","bmp","heic","heif","webp","avif" -> IMAGE
                 "mp4","m4v","mkv","webm","avi","3gp","mov","ts","mpg" -> VIDEO
@@ -44,6 +50,14 @@ data class Entry(
 ) {
     val dir get() = kind == Kind.DIRECTORY
     val name get() = file.name
+    val hidden get() = name.startsWith('.')
+}
+
+/** Both projections are built on the listing worker. Switching views needs no second directory read. */
+class FolderContents<T>(private val all: List<T>, isHidden: (T) -> Boolean) {
+    private val regular = if (all.none(isHidden)) all else all.filterNot(isHidden)
+    val hiddenCount get() = all.size - regular.size
+    fun visible(showHidden: Boolean) = if (showHidden) all else regular
 }
 
 enum class Order(val title: String) {
