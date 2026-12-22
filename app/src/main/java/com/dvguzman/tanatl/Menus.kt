@@ -148,7 +148,7 @@ fun MainActivity.ask(title: String, hint: String, value: String, submit: String,
         if (!tv) input.post {
             if (dialog.isShowing) {
                 val keyboard = getSystemService(android.view.inputmethod.InputMethodManager::class.java)
-                keyboard?.showSoftInput(input, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+                keyboard?.showSoftInput(input, 0)
             }
         }
     }
@@ -200,7 +200,7 @@ fun MainActivity.settings() {
         },
         Choice(Glyph.SHIELD, if (privateMode) "Permitir acceso al dispositivo" else "Permisos de almacenamiento") { permissions() },
         Choice(Glyph.INFO, "Acerca de Tanatl") {
-            message("Tanatl 0.1.0", "Explorador local para Android y TV · DVG\n\nMantén pulsado un archivo para abrir sus opciones. La papelera conserva los archivos en su unidad hasta que decidas eliminarlos.\n\nEl espacio local pertenece a Tanatl y se borra al desinstalar la aplicación.\n\nDiseño e iconos de Tanatl. Licencia MIT incluida en la aplicación.")
+            message("Tanatl 0.2.0-preview", "Explorador para Android y TV · DVG\n\nMantén pulsado un archivo para abrir sus opciones. La papelera conserva los archivos en su unidad hasta que decidas eliminarlos.\n\nEl espacio local pertenece a Tanatl y se borra al desinstalar la aplicación.\n\nDiseño e iconos de Tanatl. Licencia MIT incluida en la aplicación.")
         }
     )
     if (privateMode) choices.add(0, Choice(Glyph.IMPORT, "Importar archivo") { pickFile(root) })
@@ -216,6 +216,7 @@ fun MainActivity.more() {
         if (library.volumes.none { it.root == path }) {
             choices += Choice(Glyph.STAR, if (path.path in stars) "Quitar carpeta de favoritos" else "Añadir carpeta a favoritos") { favorite(path) }
         }
+        if (session.download != null) choices += Choice(Glyph.DOWNLOAD, "Guardar aquí", Dvg.gold) { pasteDownload() }
         if (session.clip != null) choices += Choice(Glyph.PASTE, "Pegar aquí", Dvg.gold) { paste() }
     }
     if (route.page !in setOf(Page.BIN, Page.HOME) && !listing?.rows.isNullOrEmpty())
@@ -246,6 +247,7 @@ fun MainActivity.options(entry: Entry) {
         items += Choice(Glyph.STAR, if (entry.file.path in stars) "Quitar de favoritos" else "Añadir a favoritos") { favorite(entry.file) }
         items += Choice(Glyph.COPY, "Copiar") { clip(listOf(entry), false) }
         items += Choice(Glyph.MOVE, "Mover") { clip(listOf(entry), true) }
+        items += Choice(Glyph.UPLOAD, "Subir a la red") { prepareUpload(listOf(entry)) }
         items += Choice(Glyph.EDIT, "Cambiar nombre") { rename(entry) }
         if (route.page != Page.FILES && entry.file.parentFile != null)
             items += Choice(Glyph.FOLDER, "Ver en su carpeta") { folder(requireNotNull(entry.file.parentFile)) }

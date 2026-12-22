@@ -62,8 +62,37 @@ class Thumbnails {
     fun close() { worker.shutdownNow(); clear() }
 }
 
+open class HoldActionLayout(context: android.content.Context) : LinearLayout(context) {
+    // Some Fire TV remotes report a long press as a flagged repeat before
+    // View's timeout. Do not also open the item when the button is released.
+    private var heldCenter = false
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
+            if (event.repeatCount == 0) heldCenter = false
+            if (event.isLongPress && !heldCenter) {
+                cancelLongPress()
+                isPressed = false
+                heldCenter = true
+                return performLongClick()
+            }
+            if (heldCenter) return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        if (heldCenter && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)) {
+            heldCenter = false
+            isPressed = false
+            return true
+        }
+        return super.onKeyUp(keyCode, event)
+    }
+}
+
 @android.annotation.SuppressLint("ViewConstructor") // RecyclerView creates these cells in code.
-class FileCell(private val host: MainActivity, private val tile: Boolean) : LinearLayout(host) {
+class FileCell(private val host: MainActivity, private val tile: Boolean) : HoldActionLayout(host) {
     private val icon = ImageView(host).apply {
         background = host.surface(0, 8)
         clipToOutline = true
@@ -101,33 +130,6 @@ class FileCell(private val host: MainActivity, private val tile: Boolean) : Line
         put(wrap, MATCH, WRAP)
         isFocusable = true
         descendantFocusability = FOCUS_BLOCK_DESCENDANTS
-    }
-
-    // Some Fire TV remotes report a long press as a flagged repeat before
-    // View's timeout. Do not also open the item when the button is released.
-    private var heldCenter = false
-
-    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
-            if (event.repeatCount == 0) heldCenter = false
-            if (event.isLongPress && !heldCenter) {
-                cancelLongPress()
-                isPressed = false
-                heldCenter = true
-                return performLongClick()
-            }
-            if (heldCenter) return true
-        }
-        return super.onKeyDown(keyCode, event)
-    }
-
-    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
-        if (heldCenter && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)) {
-            heldCenter = false
-            isPressed = false
-            return true
-        }
-        return super.onKeyUp(keyCode, event)
     }
 
     fun bind(entry: Entry) = with(host) {
@@ -250,6 +252,7 @@ fun MainActivity.browser(data: Listing) = col().apply {
             gap(8)
             val primary = when {
                 data.error != null -> control(Glyph.REFRESH, "Reintentar", true, Dvg.gold, Dvg.card) { refresh() }
+                files && session.download != null -> control(Glyph.DOWNLOAD, "Guardar aquí", true, Dvg.gold, Dvg.card) { pasteDownload() }
                 files && session.clip != null -> control(Glyph.PASTE, "Pegar aquí", true, Dvg.gold, Dvg.card) { paste() }
                 files -> control(Glyph.NEW, "Nueva carpeta", true, Dvg.gold, Dvg.card) { createFolder() }
                 route.page == Page.SEARCH -> control(Glyph.SEARCH, "Buscar de nuevo", true, Dvg.gold, Dvg.card) { search() }

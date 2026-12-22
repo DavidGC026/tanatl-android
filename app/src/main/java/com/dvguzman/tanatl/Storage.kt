@@ -162,6 +162,7 @@ class ShareProvider : ContentProvider() {
     }
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         if (mode != "r") throw FileNotFoundException("Solo lectura")
+        if (uri.pathSegments.firstOrNull() == "stream") return NetworkStreams.descriptor(requireNotNull(context),uri)
         return ParcelFileDescriptor.open(resolve(uri), ParcelFileDescriptor.MODE_READ_ONLY)
     }
     override fun getType(uri: Uri) = mime(File(uri.lastPathSegment.orEmpty()))

@@ -29,24 +29,31 @@ import java.util.concurrent.*
 
 enum class Page(val title: String, val icon: Glyph) {
     HOME("Inicio", Glyph.HOME), FILES("Archivos", Glyph.FOLDER),
-    STARS("Favoritos", Glyph.STAR), BIN("Papelera", Glyph.BIN),
+    NETWORK("Red", Glyph.CLOUD), STARS("Favoritos", Glyph.STAR), BIN("Papelera", Glyph.BIN),
     SEARCH("Resultados", Glyph.SEARCH), RECENT("Recientes", Glyph.HISTORY)
 }
-data class Route(val page: Page = Page.HOME, val dir: File? = null, val query: String = "") {
+data class Route(val page: Page = Page.HOME, val dir: File? = null, val query: String = "", val remote: RemotePath? = null) {
     var focus: String? = null
     var position = 0
     var offset = 0
 }
 data class Clipboard(val entries: List<Entry>, val move: Boolean)
-data class Listing(val rows: List<Entry>, val home: Home? = null, val notice: String? = null, val error: String? = null)
+data class Listing(val rows: List<Entry>, val home: Home? = null, val notice: String? = null, val error: String? = null,
+                   val profiles: List<ConnectionInfo> = emptyList(), val remoteItems: List<RemoteItem> = emptyList())
 class Session : ViewModel() {
     val history = mutableListOf(Route())
+    val temporary = ConcurrentHashMap<String, Account>()
+    var download: RemoteCopy? = null
     var clip: Clipboard? = null
+        set(value) {
+            if (value != null) download = null
+            field = value
+        }
     val selected = linkedMapOf<File, Entry>()
     var importTarget: File? = null
     var importUri: Uri? = null
     val jobs = JobRunner()
-    override fun onCleared() { jobs.close() }
+    override fun onCleared() { jobs.close(); temporary.clear() }
 }
 
 class MainActivity : ComponentActivity() {
@@ -67,7 +74,29 @@ class MainActivity : ComponentActivity() {
     val rootView by lazy { FrameLayout(this).apply { setBackgroundColor(Dvg.base) } }
     lateinit var library: Library
     val root get() = library.volumes.first().root
+    val accounts by lazy { AccountStore(applicationContext, session.temporary) }
+    val networkIo = Executors.newFixedThreadPool(3)
     val io = Executors.newSingleThreadExecutor()
+    private var continueLocal: (() -> Unit)? = null
+    private val localAccess = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val next = continueLocal
+        continueLocal = null
+        if (granted) next?.invoke()
+        else if (Build.VERSION.SDK_INT >= 37 && !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_LOCAL_NETWORK)) {
+            confirm("Permitir red local","Activa el permiso de dispositivos cercanos de Tanatl y vuelve a intentarlo.","Abrir ajustes") {
+                runCatching {
+                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,"package:$packageName".toUri()))
+                }.onFailure { toast("Abre Ajustes → Aplicaciones → Tanatl → Permisos.") }
+            }
+        } else toast("Sin permiso de red local. Puedes activarlo en los ajustes de Tanatl.")
+    }
+    fun withNetworkPermission(local: Boolean, run: () -> Unit) {
+        if (local && Build.VERSION.SDK_INT >= 37 &&
+            checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            continueLocal = run
+            localAccess.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+        } else run()
+    }
     val thumbnails = Thumbnails()
     var listing: Listing? = null
     var listView: RecyclerView? = null
@@ -75,6 +104,7 @@ class MainActivity : ComponentActivity() {
     var lastEntry: Entry? = null
     var inspector: Inspector? = null
     var activeDialog: Dialog? = null
+    var pairingDialog: Dialog? = null
     var progressDialog: Dialog? = null
     var progressLabel: TextView? = null
     private var request = 0L
@@ -126,6 +156,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val cache = cacheDir
+        io.submit {
+            val previous = System.currentTimeMillis() - TimeUnit.HOURS.toMillis(1)
+            cache.listFiles()?.filter { it.isDirectory && it.name.matches(Regex("red-[0-9a-f-]{36}")) &&
+                it.lastModified() < previous && !java.nio.file.Files.isSymbolicLink(it.toPath()) }
+                ?.forEach { runCatching { FileOps.purge(it) } }
+        }
         if (savedInstanceState != null && session.importTarget == null) {
             session.importTarget = savedInstanceState.getString("importTarget")?.let(::File)
             session.importUri = savedInstanceState.getString("importUri")?.toUri()
@@ -141,6 +178,11 @@ class MainActivity : ComponentActivity() {
             override fun handleOnBackPressed() = back()
         })
         session.jobs.state.observe(this) { event -> observeJob(event) }
+    }
+
+    override fun onStop() {
+        pairingDialog?.dismiss()
+        super.onStop()
     }
 
     override fun onPause() {
@@ -161,6 +203,7 @@ class MainActivity : ComponentActivity() {
             session.history.apply { clear(); add(Route()) }
             session.selected.clear()
             session.clip = null
+            session.download = null
             activeDialog?.dismiss()
             listing = null
             thumbnails.clear()
@@ -230,7 +273,7 @@ class MainActivity : ComponentActivity() {
                 session.history.removeAt(session.history.lastIndex)
                 load()
             }
-            session.clip != null -> { session.clip = null; redraw() }
+            session.clip != null || session.download != null -> { session.clip = null; session.download = null; redraw() }
             else -> finish()
         }
     }
@@ -256,18 +299,20 @@ class MainActivity : ComponentActivity() {
             gravity = Gravity.CENTER
             put(ProgressBar(context).apply { indeterminateTintList = ColorStateList.valueOf(Dvg.gold) }, dp(36), dp(36))
             gap(12)
-            put(label(if (destination.page == Page.SEARCH) "Buscando…" else "Abriendo…", 16))
+            put(label(if (destination.page == Page.SEARCH) "Buscando…" else if (destination.remote != null) "Conectando…" else "Abriendo…", 16))
         }
         rootView.postDelayed({
             if (request == number && listing == null && !isDestroyed) rootView.addView(loading, MATCH, MATCH)
         }, 170)
-        pending = io.submit {
+        val worker = if (destination.page == Page.NETWORK) networkIo else io
+        pending = worker.submit {
             val lib = runCatching { Library(context.volumes()) }.getOrElse { error ->
                 runOnUiThread { if (number == request) showStorageError(error) }
                 return@submit
             }
             val result = try {
                 when (destination.page) {
+                    Page.NETWORK -> networkListing(destination, showHidden, sort)
                     Page.HOME, Page.RECENT -> {
                         val home = context.home(lib, showHidden)
                         // Select-all may only affect the entries rendered on the current page.
@@ -289,7 +334,7 @@ class MainActivity : ComponentActivity() {
             } catch (_: CancellationException) {
                 return@submit
             } catch (error: Exception) {
-                Listing(emptyList(), error = describe(error))
+                Listing(emptyList(), error = if (destination.page == Page.NETWORK) networkMessage(error) else describe(error))
             }
             runOnUiThread {
                 if (!isDestroyed && number == request) {
@@ -310,12 +355,21 @@ class MainActivity : ComponentActivity() {
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
         if (listing != null && keyCode == KeyEvent.KEYCODE_MENU) {
+            if (route.page == Page.NETWORK) {
+                val item = currentFocus?.getTag(R.id.network_target)
+                when (item) {
+                    is RemoteItem -> networkOptions(item)
+                    is ConnectionInfo -> connectionOptions(item)
+                    else -> networkMore()
+                }
+                return true
+            }
             val entry = lastEntry
             if (entry != null && currentFocus?.tag == entry.file.path) options(entry) else more()
             return true
         }
         if (listing != null && keyCode == KeyEvent.KEYCODE_SEARCH) {
-            search()
+            if (route.page == Page.NETWORK) networkSearch() else search()
             return true
         }
         return super.onKeyUp(keyCode, event)
@@ -326,6 +380,8 @@ class MainActivity : ComponentActivity() {
         pending?.cancel(true)
         inspector?.clear()
         io.shutdownNow()
+        networkIo.shutdownNow()
+        continueLocal = null
         thumbnails.close()
         activeDialog?.dismiss()
         progressDialog?.dismiss()

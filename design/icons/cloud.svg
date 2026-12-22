@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <title>Nube de Tanatl</title>
+  <defs>
+    <linearGradient id="back" x1="12" y1="12" x2="40" y2="54" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C7353E"/><stop offset="1" stop-color="#83131B"/>
+    </linearGradient>
+    <linearGradient id="body" x1="14" y1="20" x2="47" y2="53" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F8DD8D"/><stop offset=".45" stop-color="#E7C66A"/><stop offset="1" stop-color="#AD681D"/>
+    </linearGradient>
+  </defs>
+  <path d="M13 48C.5 48-2 29 11 25a12 12 0 0 1 12-10A17 17 0 0 1 53 26c12 2 11 22-2 22Z" fill="url(#back)"/>
+  <path d="M15 54C.5 54-2 33 13 30a12 12 0 0 1 13-8A15 15 0 0 1 52 32c12 2 11 22-2 22Z" fill="url(#body)"/>
+  <path d="M7 37a11 11 0 0 1 7-6 11 11 0 0 1 12-8 14 14 0 0 1 24 6" stroke="#FFF7E6" stroke-opacity=".6" stroke-linecap="round"/>
+  <path d="m23 32 6 6-6 6m10-12 6 6-6 6" stroke="#8E171D" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

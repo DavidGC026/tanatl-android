@@ -32,6 +32,13 @@ object Dvg {
 }
 
 enum class Glyph(val data: String) {
+    CLOUD("M7 18H18A4.5 4.5 0 0 0 18.6 9A7 7 0 0 0 5.2 9.2A4.5 4.5 0 0 0 7 18Z"),
+    TERMINAL("M4 5H20V19H4ZM8 9L11 12L8 15M13 15H16"),
+    TV("M3 4H21V17H3ZM8 21H16M12 17V21"),
+    SERVER("M3 3H21V10H3ZM3 14H21V21H3ZM7 6.5H9M7 17.5H9M17 6.5H17.1M17 17.5H17.1"),
+    ADD("M12 4V20M4 12H20"),
+    DOWNLOAD("M12 3V15L7 10M12 15L17 10M4 16V21H20V16"),
+    UPLOAD("M12 16V4L7 9M12 4L17 9M4 16V21H20V16"),
     HOME("M3 10L12 3L21 10V20Q21 21 20 21H15V14H9V21H4Q3 21 3 20Z"),
     FOLDER("M3 6Q3 4 5 4H10L13 7H19Q21 7 21 9V18Q21 20 19 20H5Q3 20 3 18Z M3 10H21"),
     STAR("M12 2L15 8.5L22 9.5L17 14.5L18.2 21.5L12 18L5.8 21.5L7 14.5L2 9.5L9 8.5Z"),
@@ -158,7 +165,8 @@ fun folderIcon(file: File) = when (file.name.lowercase(Locale.ROOT)) {
     else -> R.drawable.folder
 }
 
-fun Entry.icon() = when (kind) {
+fun Entry.icon() = kind.iconFor(file)
+fun Kind.iconFor(file: File) = when (this) {
     Kind.DIRECTORY -> folderIcon(file)
     Kind.IMAGE -> R.drawable.file_image
     Kind.VIDEO -> R.drawable.file_video

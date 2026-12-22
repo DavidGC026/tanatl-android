@@ -17,7 +17,9 @@ sealed interface JobEvent {
 data class Outcome(
     val note: String = "", val error: String? = null, val open: File? = null,
     val changes: Map<File, File?> = emptyMap(), val pasted: Set<File> = emptySet(),
-    val conflicts: List<Entry> = emptyList(), val destination: File? = null, val move: Boolean = false
+    val conflicts: List<Entry> = emptyList(), val destination: File? = null, val move: Boolean = false,
+    val downloaded: Boolean = false, val cached: Entry? = null, val remoteFile: RemoteCopy? = null,
+    val networkHome: Boolean = false
 )
 
 // Retained by Session so a rotation never starts the operation a second time.
@@ -93,7 +95,10 @@ fun MainActivity.observeJob(event: JobEvent?) {
                 val remaining = clip.entries.filterNot { it.file in outcome.pasted || it.file in outcome.changes }
                 session.clip = if (remaining.isEmpty()) null else clip.copy(entries = remaining)
             }
-            if (outcome.open != null) folder(outcome.open)
+            if (outcome.downloaded) session.download = null
+            if (outcome.networkHome) tab(Page.NETWORK)
+            else if (outcome.cached != null) preview(outcome.cached, outcome.remoteFile)
+            else if (outcome.open != null) folder(outcome.open)
             else if (hasAccess() || prefs.getBoolean("private", false)) refresh()
             when {
                 outcome.error != null -> message("Operación incompleta", outcome.error)
@@ -184,6 +189,7 @@ fun MainActivity.selectedOptions() {
     menu(count(rows.size), listOf(
         Choice(Glyph.COPY, "Copiar") { clip(rows, false) },
         Choice(Glyph.MOVE, "Mover") { clip(rows, true) },
+        Choice(Glyph.UPLOAD, "Subir a la red") { prepareUpload(rows) },
         Choice(Glyph.SELECT, if (route.page == Page.HOME) "Seleccionar los recientes de Inicio" else "Seleccionar todo") { selectAll() },
         Choice(Glyph.BIN, "Enviar a la papelera", Dvg.danger) { trash(rows) }
     ))
@@ -196,6 +202,11 @@ fun MainActivity.selectionBar() = row().apply {
     put(control(Glyph.COPY, "Copiar") { clip(session.selected.values.toList(), false) })
     put(control(Glyph.MOVE, "Mover") { clip(session.selected.values.toList(), true) })
     put(control(Glyph.MORE, "Acciones de selección") { selectedOptions() })
+}
+
+fun MainActivity.prepareUpload(rows: List<Entry>) {
+    session.clip = Clipboard(topLevel(rows), false)
+    tab(Page.NETWORK)
 }
 
 fun MainActivity.clip(rows: List<Entry>, move: Boolean) {

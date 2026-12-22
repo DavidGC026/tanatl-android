@@ -7,7 +7,7 @@ import android.widget.*
 import java.io.File
 import kotlin.math.roundToInt
 
-private val pages = listOf(Page.HOME, Page.FILES, Page.STARS, Page.BIN)
+private val pages = listOf(Page.HOME, Page.FILES, Page.NETWORK, Page.STARS, Page.BIN)
 
 private fun MainActivity.brand() = row().apply {
     put(picture(R.drawable.app_mark), dp(46), dp(46))
@@ -27,7 +27,7 @@ fun MainActivity.showAccess() {
         gap(16)
         put(label("Explora tus archivos", 22, Dvg.gold, true, 2).apply { gravity = Gravity.CENTER })
         gap(12)
-        put(label("Para abrir y organizar carpetas, fotos y descargas, permite a Tanatl administrar los archivos del dispositivo. Todo se procesa aquí.", 16, Dvg.soft, lines = 8).apply {
+        put(label("Permite a Tanatl administrar los archivos del dispositivo para abrir tus carpetas y descargas. También puedes usar la red y el espacio privado sin este permiso.", 16, Dvg.soft, lines = 8).apply {
             gravity = Gravity.CENTER
             setLineSpacing(dp(4).toFloat(), 1f)
         }, MATCH)
@@ -35,7 +35,7 @@ fun MainActivity.showAccess() {
         val grant = control(Glyph.SHIELD, "Permitir acceso", true, Dvg.ivory, Dvg.red) { permissions() }
         put(grant, MATCH)
         gap(10)
-        put(control(Glyph.FOLDER, "Usar espacio local", true, Dvg.gold, Dvg.card) { usePrivate() }, MATCH)
+        put(control(Glyph.FOLDER, "Usar espacio local y red", true, Dvg.gold, Dvg.card) { usePrivate() }, MATCH)
         if (tv) grant.post { grant.requestFocus() }
     }
     outer.put(card, if (config.screenWidthDp > 490) dp(430) else MATCH)
@@ -70,10 +70,10 @@ private fun MainActivity.nav(rail: Boolean) = row(rail).apply {
             pad(if (rail) 14 else 1, if (rail) 10 else 5)
             put(LineIcon(context, page.icon, color), dp(22), dp(22))
             gap(if (rail) 13 else 5)
-            val caption = label(page.title, if (rail) 16 else 12, color, active)
-            if (!rail && config.fontScale > 1.2f) {
+            val caption = label(if (rail && page == Page.NETWORK) "Red y nube" else page.title, if (rail) 16 else 12, color, active)
+            if (!rail && (config.fontScale > 1.15f || config.screenWidthDp < 400)) {
                 caption.gravity = Gravity.CENTER
-                caption.setAutoSizeTextTypeUniformWithConfiguration(dp(12), maxOf(dp(13), caption.textSize.toInt()),
+                caption.setAutoSizeTextTypeUniformWithConfiguration(dp(10), maxOf(dp(13), caption.textSize.toInt()),
                     1, android.util.TypedValue.COMPLEX_UNIT_PX)
                 put(caption, MATCH, dp(23))
             } else put(caption)
@@ -146,24 +146,35 @@ fun MainActivity.drawScreen(data: Listing) {
     val side = if (wide) 26 else 16
     val body = col().apply {
         setPadding(dp(side), dp(if (tv) 14 else 4), dp(side), 0)
-        if (session.selected.isEmpty()) put(header(), MATCH) else put(selectionBar(), MATCH)
+        when {
+            route.page == Page.NETWORK -> put(networkHeader(data), MATCH)
+            session.selected.isEmpty() -> put(header(), MATCH)
+            else -> put(selectionBar(), MATCH)
+        }
     }
-    val content = if (route.page == Page.HOME && data.home != null) dashboard(data.home)
-        else browser(data)
+    val content = when {
+        route.page == Page.NETWORK -> networkScreen(data)
+        route.page == Page.HOME && data.home != null -> dashboard(data.home)
+        else -> browser(data)
+    }
     body.put(content, MATCH, 0, 1f)
-    if (session.clip != null) body.put(clipboardBar(), MATCH)
+    if (session.download != null || route.page == Page.NETWORK && session.clip != null)
+        body.put(networkBar(), MATCH)
+    else if (session.clip != null) body.put(clipboardBar(), MATCH)
     if (tv) {
         body.put(row().apply {
             gravity = Gravity.CENTER_VERTICAL
-            val hint = if (session.selected.isEmpty()) "OK  Abrir     ·     Menú o mantener OK  Opciones" else "OK  Marcar      ·      Atrás  Cancelar selección"
+            val hint = if (route.page == Page.NETWORK && route.remote == null)
+                "OK  Conectar     ·     Menú o mantener OK  Opciones"
+                else if (session.selected.isEmpty()) "OK  Abrir     ·     Menú o mantener OK  Opciones" else "OK  Marcar      ·      Atrás  Cancelar selección"
             put(label(hint, 13, Dvg.muted), 0, WRAP, 1f)
-            if (privateMode) put(label("Espacio local", 13, Dvg.gold))
+            if (privateMode && route.page != Page.NETWORK) put(label("Espacio local", 13, Dvg.gold))
             else put(label("Atrás  Volver", 13, Dvg.muted))
         }, MATCH, dp(36))
         body.setPadding(dp(side), dp(12), dp(side), dp(8))
     }
     main.put(body, MATCH, 0, 1f)
-    if (!wide && session.selected.isEmpty() && (!compact || session.clip == null)) {
+    if (!wide && session.selected.isEmpty() && (!compact || (session.clip == null && session.download == null))) {
         main.put(View(this).apply { setBackgroundColor(Dvg.line) }, MATCH, dp(1))
         main.put(nav(false), MATCH)
     }

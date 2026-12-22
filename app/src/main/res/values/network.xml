@@ -1,0 +1,11 @@
+<resources>
+    <string name="remember_connection">Recordar en este dispositivo</string>
+    <string name="checking_account">Comprobando la cuenta…</string>
+    <string name="compare_at_receiver">Compara los cuatro grupos en ambas pantallas. Si coinciden, confirma el envío en el otro dispositivo.</string>
+    <string name="check_lan_ip">Revisa la IP privada y el puerto que aparecen en la otra pantalla.</string>
+    <string name="locating_receiver">Localizando el dispositivo…</string>
+    <string name="manual_pairing">Detección no disponible. Usa la IP y el puerto.</string>
+    <string name="include_password">Incluir contraseña</string>
+    <string name="sending_server">Enviando la conexión…</string>
+    <string name="compare_at_sender">Compara los cuatro grupos con los de %1$s. Si son distintos, cancela.</string>
+</resources>

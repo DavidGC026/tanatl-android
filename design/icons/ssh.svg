@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <title>Terminal SSH de Tanatl</title>
+  <defs>
+    <linearGradient id="back" x1="12" y1="12" x2="46" y2="57" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D83B42"/><stop offset="1" stop-color="#86121B"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="12" y1="14" x2="42" y2="48" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F8DD8D"/><stop offset="1" stop-color="#BC8328"/>
+    </linearGradient>
+  </defs>
+  <rect x="7" y="13" width="53" height="42" rx="7" fill="#18090A" opacity=".25"/>
+  <rect x="5" y="10" width="54" height="42" rx="7" fill="url(#back)"/>
+  <path d="M13 11h38" stroke="#FFF7E6" opacity=".3"/>
+  <rect x="10" y="21" width="44" height="26" rx="3.5" fill="#44141A"/>
+  <path d="m18 28 7 6-7 6m12-12 7 6-7 6M41 40h6" stroke="url(#gold)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12 16h.2m5 0h.2m5 0h.2" stroke="#FFE098" stroke-width="2.7" stroke-linecap="round"/>
+</svg>

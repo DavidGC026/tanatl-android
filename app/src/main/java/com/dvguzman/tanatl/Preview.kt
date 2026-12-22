@@ -25,15 +25,21 @@ fun MainActivity.sendFile(entry: Entry, share: Boolean) {
     }
 }
 
-fun MainActivity.preview(entry: Entry) {
+fun MainActivity.preview(entry: Entry, remote: RemoteCopy? = null) {
     when (entry.kind) {
         Kind.IMAGE, Kind.TEXT, Kind.CODE, Kind.PDF, Kind.VIDEO, Kind.AUDIO ->
-            Viewer(this, entry).show()
+            Viewer(this, entry, remote).show()
         else -> sendFile(entry, false)
     }
 }
 
-private class Viewer(val host: MainActivity, val entry: Entry) {
+fun MainActivity.playRemote(copy: RemoteCopy) {
+    val item = copy.item
+    Viewer(this, Entry(java.io.File(item.name),item.kind,item.size,item.modified), copy).show()
+}
+
+private class Viewer(val host: MainActivity, val entry: Entry, val remote: RemoteCopy?) {
+    private var stream: android.net.Uri? = null
     private val dialog = Dialog(host, android.R.style.Theme_Material_NoActionBar)
     private val canvas = FrameLayout(host)
     private val controls = host.row()
@@ -51,8 +57,13 @@ private class Viewer(val host: MainActivity, val entry: Entry) {
                 put(control(Glyph.CLOSE, "Cerrar vista previa") { dialog.dismiss() })
                 gap(8)
                 put(label(entry.name, 17, Dvg.ivory, true), 0, WRAP, 1f)
-                put(control(Glyph.SHARE, "Compartir") { sendFile(entry, true) })
-                put(control(Glyph.OPEN, "Abrir con…", wide) { sendFile(entry, false) })
+                if (remote == null) {
+                    put(control(Glyph.SHARE, "Compartir") { sendFile(entry, true) })
+                    put(control(Glyph.OPEN, "Abrir con…", wide) { sendFile(entry, false) })
+                } else put(control(Glyph.DOWNLOAD, "Guardar en Descargas", wide, Dvg.gold) {
+                    dialog.dismiss()
+                    downloadToDefault(remote)
+                })
             }
             put(top, MATCH)
             put(canvas, MATCH, 0, 1f)
@@ -69,6 +80,11 @@ private class Viewer(val host: MainActivity, val entry: Entry) {
         dialog.setOnDismissListener {
             task?.cancel(true)
             player?.stopPlayback()
+            stream?.let(NetworkStreams::forget)
+            if (remote != null && entry.file.isAbsolute && entry.file.parentFile?.parentFile == cacheDir) {
+                entry.file.delete()
+                entry.file.parentFile?.delete()
+            }
             canvas.removeAllViews()
             if (activeDialog === dialog) activeDialog = null
         }
@@ -84,9 +100,15 @@ private class Viewer(val host: MainActivity, val entry: Entry) {
     private fun failed() {
         canvas.removeAllViews()
         controls.removeAllViews()
-        centered(host.label("No se pudo mostrar este archivo. Prueba «Abrir con…».", 16, Dvg.soft, lines = 4)
+        val reason = if (remote != null) "No se pudo abrir en línea. Puedes guardar el archivo en Descargas."
+            else "No se pudo mostrar este archivo. Prueba «Abrir con…»."
+        centered(host.label(reason, 16, Dvg.soft, lines = 4)
             .apply { pad(28); gravity = Gravity.CENTER })
-        val open = host.control(Glyph.OPEN, "Abrir con…", true, Dvg.gold, Dvg.card) { host.sendFile(entry, false) }
+        val open = if (remote == null) host.control(Glyph.OPEN, "Abrir con…", true, Dvg.gold, Dvg.card) { host.sendFile(entry, false) }
+        else host.control(Glyph.DOWNLOAD, "Guardar en Descargas", true, Dvg.gold, Dvg.card) {
+            dialog.dismiss()
+            host.downloadToDefault(remote)
+        }
         controls.put(open)
         open.requestFocus()
     }
@@ -98,7 +120,8 @@ private class Viewer(val host: MainActivity, val entry: Entry) {
         centered(ProgressBar(host))
         task = host.io.submit {
             val preview = runCatching {
-                val file = host.library.checked(entry.file, allowRoot = false)
+                val file = if (remote == null) host.library.checked(entry.file, allowRoot = false)
+                    else previewFile(host.cacheDir,entry.file)
                 when (entry.kind) {
                     Kind.PDF -> pdfPage(file, page, 1700, 2600).let { Rendered(it.bitmap, pages = it.count) }
                     Kind.IMAGE -> Rendered(bitmap = requireNotNull(decodeImage(file, 2560)))
@@ -212,7 +235,9 @@ private class Viewer(val host: MainActivity, val entry: Entry) {
             controller.show(3500)
         }
         media.setOnCompletionListener { controller.show(0) }
-        media.setVideoURI(ShareProvider.uri(entry.file))
+        val url = if (remote == null) ShareProvider.uri(entry.file)
+            else NetworkStreams.register(accounts, remote).also { stream = it }
+        media.setVideoURI(url)
         media.requestFocus()
     }
 
