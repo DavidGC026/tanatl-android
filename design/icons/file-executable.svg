@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <title>File Executable</title>
+  <defs>
+    <linearGradient id="paper" x1="15" y1="8" x2="47" y2="57" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF7E6"/>
+      <stop offset="1" stop-color="#E7C66A"/>
+    </linearGradient>
+  </defs>
+  <path d="M15 5h23l14 14v34a5 5 0 0 1-5 5H15a5 5 0 0 1-5-5V10a5 5 0 0 1 5-5Z" fill="url(#paper)" stroke="#BD913D" stroke-width="1.5"/>
+  <path d="M38 5v10a4 4 0 0 0 4 4h10Z" fill="#A61B24"/>
+  <path d="M17 15h16v6H17Z" stroke="#2B2422" stroke-width="2.6" stroke-linecap="round" opacity=".55"/>
+  <path d="M33 26H51L59 34V52L51 60H33L25 52V34Z" fill="#2B2422" stroke="#E7C66A" stroke-width="2" stroke-linejoin="round"/>
+  <g transform="translate(42 43) scale(1.05) translate(-12 -12)" stroke="#FFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 6l7 6-7 6M13 18h8"/>
+  </g>
+</svg>

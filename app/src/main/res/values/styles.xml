@@ -1,0 +1,16 @@
+<resources>
+    <string name="cancelling">Cancelando…</string>
+    <string name="app_name">Tanatl</string>
+    <style name="Tanatl" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#12100F</item>
+        <item name="android:colorAccent">#E7C66A</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:navigationBarColor">#12100F</item>
+        <item name="android:statusBarColor">#12100F</item>
+        <item name="android:colorPrimary">#171414</item>
+        <item name="android:colorBackground">#171414</item>
+        <item name="android:colorButtonNormal">#4D1C21</item>
+        <item name="android:textColorPrimary">#FFF7E6</item>
+        <item name="android:textColorSecondary">#D8CBB6</item>
+    </style>
+</resources>
