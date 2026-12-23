@@ -11,3 +11,11 @@ local.properties
 entrega/
 *.apk
 *.idsig
+*.aab
+*.p12
+*.pem
+*.key
+.env
+.env.*
+keystore.properties
+signing.properties

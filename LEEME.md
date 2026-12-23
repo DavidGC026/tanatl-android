@@ -1,12 +1,12 @@
 # Tanatl para Android y TV
 
-**0.2.1-preview · 22 de diciembre de 2026**
+[**0.2.1-preview**](https://github.com/DavidGC026/tanatl-android/releases/tag/v0.2.1-preview) · 22 de diciembre de 2026 · [Inicio](README.md) · [Capturas](docs/capturas/README.md)
 
 Un explorador de archivos locales y de red en español para teléfono, tableta, Android TV y Fire TV. El mismo APK elige controles táctiles o navegación con mando y ajusta la distribución al espacio disponible. Usa Kotlin y vistas nativas de Android. El tema carbón, carmín, oro y marfil, la carpeta con doble chevrón y los iconos de tipos de archivo proceden de Tanatl para escritorio, revisión 851ec64. El proyecto de escritorio permanece independiente.
 
 ## Primer uso
 
-1. Instala **Tanatl-0.2.1-preview.apk** en Android 8.0 o posterior. Para conservar los datos, actualiza sobre la instalación anterior. Esta edición está optimizada con R8 y lleva una firma de desarrollo. La versión se identifica como `com.dvguzman.tanatl`.
+1. Instala [**Tanatl-0.2.1-preview.apk**](https://github.com/DavidGC026/tanatl-android/releases/download/v0.2.1-preview/Tanatl-0.2.1-preview.apk) en Android 8.0 o posterior. Para conservar los datos, actualiza sobre la instalación anterior. Esta edición está optimizada con R8 y lleva una firma de desarrollo. La versión se identifica como `com.dvguzman.tanatl`.
 2. Para explorar el almacenamiento compartido elige **Permitir acceso**, activa el acceso de Tanatl en el sistema y vuelve a la aplicación. En algunas TV primero aparece una lista de aplicaciones.
 3. Con **Usar espacio local y red** puedes trabajar en la carpeta privada de la aplicación. Para pasar al almacenamiento compartido después, elige **Inicio → Acceder al dispositivo**. Desinstalar Tanatl o borrar sus datos elimina los archivos de su espacio privado, incluida su papelera.
 4. En Inicio, selecciona la tarjeta de almacenamiento, una carpeta de acceso rápido o un archivo reciente. Al abrir un acceso rápido que todavía no existe, Tanatl crea esa carpeta si la unidad lo permite.
@@ -78,6 +78,8 @@ Abre la carpeta raíz en Android Studio o usa el wrapper incluido con JDK 21, An
 
 El APK resultante está en `app/build/outputs/apk/preview/app-preview.apk`. Para actualizar una instalación se requiere la misma firma. No empaquetes almacenes de claves, perfiles, datos locales o rutas personales. La variante release queda disponible para definir otra firma de distribución fuera del repositorio.
 
+La [versión preliminar](https://github.com/DavidGC026/tanatl-android/releases/tag/v0.2.1-preview) incluye el APK y su archivo `SHA256SUMS`. Descarga ambos en una carpeta y comprueba el APK con `sha256sum -c SHA256SUMS`.
+
 ## Mapa de bloques
 
 Las rutas de Kotlin son relativas a `app/src/main/java/com/dvguzman/tanatl/`.
@@ -120,13 +122,13 @@ Los SVG de `design/icons/` y `design/banner.svg` son las fuentes de los recursos
 | TV en **Recibir servidor** y teléfono en **Compartir servidor con…** | La TV aparece por nombre. Es posible introducir IP y puerto. Los cuatro grupos coinciden. El destino puede rechazar la conexión antes de usarla. |
 | Montar una subcarpeta y volver a abrirla | La unidad empieza en esa carpeta. Si se guardó, sigue disponible al reiniciar la aplicación. |
 
-En la **0.2.1** pasaron las 91 pruebas del proyecto y dos adicionales contra servidores temporales de OpenSSH y Samba. La galería de esta versión muestra el APK optimizado en un móvil Android 17 emulado con SFTP y en un Android TV 16 emulado con SMB. El archivo adicional de la TV, `Marcado.txt`, tiene el atributo de oculto. También se comprobó el almacenamiento local, el filtro, el mando, el atajo de teclado y la letra ampliada. En el Xiaomi y la Fire TV se actualizó la 0.2.0 a la 0.2.1 sin desinstalar. Se verificaron ambos lanzadores y el SHA-256 del APK instalado en cada equipo. Las pruebas de navegación usaron archivos de laboratorio.
+En la **0.2.1** pasaron las 91 pruebas del proyecto y dos adicionales contra servidores temporales de OpenSSH y Samba. La [galería de esta versión](docs/capturas/README.md) muestra el APK optimizado en un móvil Android 17 emulado con SFTP y en un Android TV 16 emulado con SMB. El archivo adicional de la TV, `Marcado.txt`, tiene el atributo de oculto. También se comprobó el almacenamiento local, el filtro, el mando, el atajo de teclado y la letra ampliada. En el Xiaomi y la Fire TV se actualizó la 0.2.0 a la 0.2.1 sin desinstalar. Se verificaron ambos lanzadores y el SHA-256 del APK instalado en cada equipo. Las pruebas de navegación usaron archivos de laboratorio.
 
-La entrega **0.2.0** se probó en emuladores de Android TV 16 y móvil Android 17 con una red Wi‑Fi virtual compartida. El teléfono encontró la TV por nombre, envió un acceso SMB y la TV abrió el contenido. También se envió una subcarpeta por IP sin contraseña. Se probaron la sesión temporal, el guardado, el selector de documentos, su revocación, PDF y video. La dirección `127.0.0.1` de algunos ejemplos de la galería se debe al acceso del emulador al servidor de laboratorio. Usa la IP real de tu servidor.
+La entrega **0.2.0** se probó en emuladores de Android TV 16 y móvil Android 17 con una red Wi‑Fi virtual compartida. El teléfono encontró la TV por nombre, envió un acceso SMB y la TV abrió el contenido. También se envió una subcarpeta por IP sin contraseña. Se probaron la sesión temporal, el guardado, el selector de documentos, su revocación, PDF y video. En los ejemplos de laboratorio, `127.0.0.1` corresponde al acceso desde el emulador. Usa la IP real de tu servidor.
 
 Las 83 pruebas de la 0.2.0 se complementaron con cuatro pruebas en servidores desechables de Samba, SSH y Nextcloud 32, incluido su acceso por WebDAV. Para completar la autorización de Nextcloud en el navegador se usó una compilación de ensayo que confiaba en el certificado local del laboratorio. El APK entregado rechazó ese certificado. Las cuentas de prueba, la configuración de confianza del laboratorio y sus servidores se excluyen de la distribución.
 
-En un Xiaomi con Android 17 y una Fire TV AFTKM con Fire OS basado en API 30 se actualizó la 0.1 a la 0.2 sin desinstalar y se cotejó el SHA-256 de ambos APK instalados. En la Fire TV se comprobaron la navegación con el mando y la creación y cancelación de la invitación sin iniciar sesión. La primera captura de TV de la galería de la 0.2.0 corresponde a ese equipo. El envío de perfiles y la navegación de archivos de muestra se probaron entre emuladores.
+En un Xiaomi con Android 17 y una Fire TV AFTKM con Fire OS basado en API 30 se actualizó la 0.1 a la 0.2 sin desinstalar y se cotejó el SHA-256 de ambos APK instalados. En la Fire TV se comprobaron la navegación con el mando y la creación y cancelación de la invitación sin iniciar sesión. El envío de perfiles y la navegación de archivos de muestra se probaron entre emuladores.
 
 Inicio enseña hasta seis recientes. **Ver todos** presenta hasta cuarenta candidatos recientes a partir de MediaStore y un sondeo limitado de las carpetas rápidas. En los archivos locales, la búsqueda recursiva se acota a 2 000 coincidencias y el visor de texto a 131 072 caracteres. La búsqueda desde una carpeta se limita a esa rama. Las carpetas se muestran primero al ordenar.
 
